@@ -31,8 +31,10 @@ services:
       - MP_DOMAIN=${MP_DOMAIN}
       - PORTAL_DOMAIN=${PORTAL_DOMAIN}
       - TS_DOMAIN=${TS_DOMAIN}
+      # Секрет ретранслятора Telegram Bot API (cm.conf.template, /tg-relay/)
+      - CM_TG_RELAY_SECRET=${CM_TG_RELAY_SECRET}
       - NGINX_ENVSUBST_OUTPUT_DIR=/etc/nginx
-      - NGINX_ENVSUBST_FILTER=^(DOMAIN|CM_DOMAIN|UQ_DOMAIN|MP_DOMAIN|PORTAL_DOMAIN|TS_DOMAIN)$$
+      - NGINX_ENVSUBST_FILTER=^(DOMAIN|CM_DOMAIN|UQ_DOMAIN|MP_DOMAIN|PORTAL_DOMAIN|TS_DOMAIN|CM_TG_RELAY_SECRET)$$
     volumes:
       - ./nginx/templates:/etc/nginx/templates:ro
       # Только каталог public каждого проекта и строго по тому пути, который
