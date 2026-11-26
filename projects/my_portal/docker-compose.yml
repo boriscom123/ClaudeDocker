@@ -14,6 +14,11 @@ services:
         aliases: [portal]
       data:
 
+  # Воркеру нужна только база и общий redis: наружу он не смотрит.
+  worker:
+    networks:
+      data:
+
 networks:
   claude-net:
     external: true

@@ -3,7 +3,7 @@
 #
 # Наружу порты не публикуются — вход держит общий nginx: https-апстрим
 # ts-http:443 (свой nginx проекта с php-fpm) и websocket ts-centrifugo:8000,
-# оба по сети web. База, rabbitmq и redis — свои, внутри сети проекта.
+# оба по сети web. База и redis — свои, внутри сети проекта.
 services:
   http:
     ports: !reset []
@@ -25,15 +25,26 @@ services:
     environment:
       CENTRIFUGO_URL: wss://${TS_DOMAIN}/connection/websocket
 
-  # Панель rabbitmq наружу не нужна.
-  rabbitmq:
-    ports: !reset []
+  # Фоновый воркер очереди (выгрузка на Яндекс Диск и др.): падает на гонке
+  # с миграциями при старте стенда — поднимается сам.
+  php-messaging:
+    restart: unless-stopped
 
   # Dev-server с live-reload и redis-commander держат память и порты (8081
   # занят adguard), на этом VPS ресурсы ограничены. Фронт собирается разово:
   # `docker compose run --rm --no-deps --entrypoint="yarn build" encore`.
   encore:
     profiles: [dev-server]
+    # На VPS всего 2 vCPU и 3.8 ГБ: без лимитов `yarn build` забирал обе ядра
+    # и ~1.4 ГБ, из-за чего машина уходила в своп и переставала отвечать.
+    # Половина CPU оставляет ядро остальному стенду, потолок памяти жёсткий:
+    # при переполнении упадёт контейнер сборки, а не весь хост.
+    cpus: 1.0
+    mem_limit: 1600m
+    environment:
+      # Node считает лимит по хосту, а не по cgroup: задаём кучу вручную,
+      # чтобы GC начинался раньше, чем сработает mem_limit.
+      NODE_OPTIONS: --max-old-space-size=1152
   redis-commander:
     profiles: [tools]
 
